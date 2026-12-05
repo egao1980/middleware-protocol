@@ -21,6 +21,7 @@
 ;;;;   timing.lisp      TIMING-HANDLER
 ;;;;   errors.lisp      ERROR-HANDLER, HANDLE-ERROR, DECLINE
 ;;;;   clack.lisp       system middleware-protocol/clack, package MIDDLEWARE-PROTOCOL/CLACK
+;;;;   cors.lisp        system middleware-protocol/clack: CORS-HANDLER
 ;;;;   blackbird.lisp   system middleware-protocol/blackbird (MAP-RESPONSE on promises)
 
 (defpackage #:middleware-protocol

@@ -76,7 +76,17 @@
            #:env-request
            #:clack-app
            #:response-headers-handler
-           #:response-headers-handler-headers))
+           #:response-headers-handler-headers
+           ;; cors.lisp
+           #:cors-handler
+           #:cors-handler-origins
+           #:cors-handler-methods
+           #:cors-handler-allow-headers
+           #:cors-handler-expose-headers
+           #:cors-handler-credentials
+           #:cors-handler-max-age
+           #:cors-handler-send-wildcard
+           #:cors-headers))
 
 (in-package #:middleware-protocol/clack)
 

@@ -19,12 +19,14 @@
 
 (defsystem "middleware-protocol/clack"
   :version "0.1.1"
-  :description "middleware-protocol adapter for Clack apps: clack-request over the Clack env, clack-handler, clack-app, Clack streaming responses, response headers"
+  :description "middleware-protocol adapter for Clack apps: clack-request over the Clack env, clack-handler, clack-app, Clack streaming responses, response headers, CORS"
   :author "egao1980"
   :license "MIT"
   :depends-on ("middleware-protocol")
   :pathname "src"
-  :components ((:file "clack")))
+  :serial t
+  :components ((:file "clack")
+               (:file "cors")))
 
 (defsystem "middleware-protocol/blackbird"
   :version "0.1.1"
@@ -56,7 +58,8 @@
                (:file "response-test")
                (:file "timing-test")
                (:file "error-test")
-               (:file "clack-test"))
+               (:file "clack-test")
+               (:file "cors-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))
