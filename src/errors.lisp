@@ -44,8 +44,9 @@
 ;;;; DECLINE &optional condition
 ;;;;
 ;;;;   Invokes the most recent DECLINE restart (associated with CONDITION, as
-;;;;   FIND-RESTART selects); with none active, signals CONTROL-ERROR, as
-;;;;   CLHS MUFFLE-WARNING does. DECLINE is also the restart's name.
+;;;;   FIND-RESTART selects); with none active, signals DECLINE-UNAVAILABLE, a
+;;;;   CONTROL-ERROR, as CLHS MUFFLE-WARNING signals CONTROL-ERROR. DECLINE is
+;;;;   also the restart's name.
 
 (in-package #:middleware-protocol)
 
@@ -63,7 +64,7 @@ header). Called before unwinding; may call DECLINE."))
   (let ((restart (find-restart 'decline condition)))
     (if restart
         (invoke-restart restart)
-        (error 'control-error))))
+        (error 'decline-unavailable :condition condition))))
 
 (defmethod handle-error ((handler error-handler) request condition)
   "ERROR-FUNCTION's response for CONDITION, or decline when there is none (file header)."
