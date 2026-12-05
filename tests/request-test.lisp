@@ -80,31 +80,3 @@
     (ok (equal '((:saw :outer-value)) *observed*))
     (ok (eq :outer-value (request-property request :from-outer))
         "the caller's request object carries them")))
-
-(deftest properties-reach-a-deferred-response
-  (let* ((*observed* '())
-         (handler (make-handler
-                   '(m-context function-handler)
-                   :function (lambda (request)
-                               ;; The body runs later, when the server calls it.
-                               (lambda (responder)
-                                 (setf (request-property request :from-inner) :set-by-the-body)
-                                 (funcall responder (list 200 '() '("body")))))))
-         (response (handle handler (make-instance 'request))))
-    (ok (functionp response))
-    (ok (null *observed*) "nothing finished before the body runs")
-    (run-streaming response)
-    (ok (equal '(:set-by-the-body) *observed*)
-        "FINISH-RESPONSE, run when the head is sent, sees what the body set")))
-
-(deftest properties-reach-an-asynchronous-response
-  (multiple-value-bind (promise resolve) (pending-promise)
-    (let* ((*observed* '())
-           (request (make-instance 'request))
-           (handler (make-handler '(m-context function-handler) :function (constantly promise)))
-           (response (handle handler request)))
-      (ok (null *observed*))
-      (setf (request-property request :from-inner) :set-before-resolving)
-      (funcall resolve :value)
-      (ok (equal '(:resolved :value) (multiple-value-list (settle response))))
-      (ok (equal '(:set-before-resolving) *observed*)))))

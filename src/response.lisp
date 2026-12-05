@@ -15,9 +15,9 @@
 ;;;;     produces FUNCTION's value instead. FUNCTION is never called before the
 ;;;;     response is produced, and MAP-RESPONSE itself returns without calling it.
 ;;;;     The core defines no deferred shape. The adapters define:
-;;;;       - middleware-protocol/clack: a FUNCTION response is a Clack streaming
-;;;;         response, (lambda (responder) ...) (clack.lisp);
-;;;;       - middleware-protocol/blackbird: a BLACKBIRD:PROMISE (blackbird.lisp).
+;;;;       - middleware-backend-clack: a FUNCTION response is a Clack streaming
+;;;;         response, (lambda (responder) ...);
+;;;;       - middleware-backend-blackbird: a BLACKBIRD:PROMISE.
 ;;;;     A new deferred shape is one method on MAP-RESPONSE for its class.
 ;;;;
 ;;;;   Rules for layers:

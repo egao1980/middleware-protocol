@@ -48,11 +48,3 @@
     (multiple-value-bind (trace response) (traced (handle handler "a string request"))
       (ok (equal '(:base "a string request") response))
       (ok (null trace)))))
-
-(deftest adapter-mixin-is-a-pass-through-for-other-request-classes
-  (let* ((response (list 200 (list :content-type "text/plain") (list "ok")))
-         (handler (make-handler '(response-headers-handler function-handler)
-                                :function (constantly response)
-                                :response-headers '(:x-frame-options "DENY"))))
-    (ok (eq response (handle handler (make-instance 'alpha-request)))
-        "RESPONSE-HEADERS-HANDLER is specialized on CLACK-REQUEST")))
