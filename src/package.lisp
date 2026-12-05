@@ -18,11 +18,11 @@
 ;;;;                    FUNCTION-HANDLER
 ;;;;   compose.lisp     HANDLER-CLASS, MAKE-HANDLER
 ;;;;   request.lisp     REQUEST and its property bag
-;;;;   timing.lisp      TIMING-HANDLER
 ;;;;   errors.lisp      ERROR-HANDLER, HANDLE-ERROR, DECLINE
-;;;;   clack.lisp       system middleware-protocol/clack, package MIDDLEWARE-PROTOCOL/CLACK
-;;;;   cors.lisp        system middleware-protocol/clack: CORS-HANDLER
-;;;;   blackbird.lisp   system middleware-protocol/blackbird (MAP-RESPONSE on promises)
+;;;;
+;;;; Adapters and middlewares live in their own repos: middleware-backend-clack,
+;;;; middleware-backend-blackbird, middleware-timing, middleware-headers,
+;;;; middleware-cors (moved out in 0.3.0).
 
 (defpackage #:middleware-protocol
   (:use #:cl)
@@ -31,7 +31,7 @@
 middleware as mixin classes with :around / :before / :after methods ordered by
 the class precedence list, MAKE-HANDLER for run-time composition, request
 property bags, MAP-RESPONSE for immediate and deferred responses, and the
-standard TIMING-HANDLER and ERROR-HANDLER mixins.")
+standard ERROR-HANDLER mixin.")
   (:export
    ;; handlers (handler.lisp)
    #:handle
@@ -50,10 +50,7 @@ standard TIMING-HANDLER and ERROR-HANDLER mixins.")
    #:request-properties
    ;; responses (response.lisp)
    #:map-response
-   ;; standard mixins (timing.lisp, errors.lisp)
-   #:timing-handler
-   #:timing-handler-report
-   #:timing-handler-clock
+   ;; standard mixin (errors.lisp)
    #:error-handler
    #:error-handler-type
    #:error-handler-function

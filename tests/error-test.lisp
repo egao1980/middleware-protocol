@@ -14,14 +14,6 @@
   `(handler-case (progn ,form :none)
      (serious-condition (c) c)))
 
-(deftest errors-propagate-unchanged-through-layers
-  (let* ((condition (make-condition 'test-error :tag :inner))
-         (handler (make-handler '(m-outer m-middle timing-handler function-handler)
-                                :function (%signals condition)
-                                :timing-report (lambda (&rest args) (declare (ignore args))))))
-    (let ((*trace* nil))
-      (ok (eq condition (caught (handle handler :r))) "the same condition object"))))
-
 (deftest errors-propagate-unchanged-without-a-mapping
   (let* ((condition (make-condition 'test-error))
          (handler (make-handler '(error-handler function-handler) :function (%signals condition))))

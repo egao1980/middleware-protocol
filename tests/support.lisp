@@ -1,5 +1,5 @@
-;;;; Test support: a trace of layer events, tracing mixins, request classes,
-;;;; a fake Clack responder and promise helpers.
+;;;; Test support: a trace of layer events, tracing mixins, request classes
+;;;; and test conditions.
 
 (in-package #:middleware-protocol/tests)
 
@@ -71,62 +71,6 @@
 
 (defclass alpha-request (request) ())
 (defclass beta-request (request) ())
-
-;;; A fake Clack server side
-
-(defun run-streaming (response)
-  "Call the Clack streaming RESPONSE like a server would.
-→ (values head chunks closed writer): the list given to the responder, the body
-chunks written through the writer, whether the writer was closed, and the writer
-the responder returned (NIL when the head carried a body)."
-  (let ((head nil) (chunks '()) (closed nil) (writer nil))
-    (funcall response
-             (lambda (list)
-               (setf head list)
-               (if (cddr list)
-                   nil
-                   (setf writer
-                         (lambda (data &key start end close)
-                           (declare (ignore start end))
-                           (push data chunks)
-                           (when close (setf closed t))
-                           nil)))))
-    (values head (reverse chunks) closed writer)))
-
-(defun streaming-app-response (head &rest chunks)
-  "A Clack streaming response that sends HEAD (status headers) then CHUNKS."
-  (lambda (responder)
-    (let ((writer (funcall responder head)))
-      (loop for (chunk . more) on chunks
-            do (funcall writer chunk :close (null more))))))
-
-;;; Promises (blackbird runs callbacks when a promise settles, in that thread)
-
-(defun pending-promise ()
-  "→ (values promise resolve reject): an unsettled promise and its two functions."
-  (let (resolve reject)
-    (let ((promise (bb:with-promise (res rej :resolve-fn resolve-fn :reject-fn reject-fn)
-                     (setf resolve resolve-fn
-                           reject reject-fn))))
-      (values promise resolve reject))))
-
-(defun settle (promise)
-  "→ (values state value): :PENDING NIL, :RESOLVED and the first value, or
-:REJECTED and the condition."
-  (let ((state :pending) (value nil))
-    (bb:catcher (bb:attach promise
-                           (lambda (&rest values)
-                             (setf state :resolved
-                                   value (first values))))
-                (condition (c)
-                  (setf state :rejected
-                        value c)))
-    (values state value)))
-
-(defun resolved-promise (value)
-  (multiple-value-bind (promise resolve) (pending-promise)
-    (funcall resolve value)
-    promise))
 
 ;;; Conditions used by the tests
 

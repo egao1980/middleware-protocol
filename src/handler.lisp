@@ -4,7 +4,7 @@
 ;;;;
 ;;;;   The one generic function of the protocol, standard method combination.
 ;;;;   REQUEST and RESPONSE may be of any type: adapters name the concrete
-;;;;   classes (middleware-protocol/clack: CLACK-REQUEST and Clack responses).
+;;;;   classes (middleware-backend-clack: CLACK-REQUEST and Clack responses).
 ;;;;
 ;;;;   * A FUNCTION is a handler: (handle fn request) is (funcall fn request). No
 ;;;;     hooks run for it; it cannot carry mixins (wrap it in FUNCTION-HANDLER).
@@ -20,7 +20,7 @@
 ;;;;   methods (observation only), and/or methods on the two hooks. A TERMINAL is
 ;;;;   a class with a primary method on HANDLE. A handler is an instance of a
 ;;;;   class that lists mixins before a terminal:
-;;;;     (defclass app (error-handler timing-handler function-handler) ())
+;;;;     (defclass app (error-handler timing-handler function-handler) ()) ; timing: middleware-timing
 ;;;;   or the same built at run time with MAKE-HANDLER (compose.lisp).
 ;;;;
 ;;;;   Configuration lives in slots with initargs (D4). Slot names are symbols of
