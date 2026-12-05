@@ -7,7 +7,7 @@ Middleware for cl-stack handlers of any request and response type, written the C
 - **Run-time stacks** come from `make-handler`, which builds an anonymous class from a list of mixins (cached per list). No chain object, no `next` argument, no runtime `add-method`.
 - **Hooks** for the common cases: `prepare-request` before the primary, `finish-response` after it.
 - **Requests** that carry context subclass `request` (a property bag). **Responses** may be immediate or deferred; `map-response` transforms either, so "commit on the way out" code is written once.
-- **Standard mixins:** `timing-handler` (reports to a function), `error-handler` (conditions → responses through `handle-error`, with `handler-bind`, so restarts survive), and in the Clack adapter `response-headers-handler`.
+- **Standard mixins:** `timing-handler` (reports to a function), `error-handler` (conditions → responses through `handle-error`, with `handler-bind`, so restarts survive), and in the Clack adapter `response-headers-handler` and `cors-handler`.
 - **Adapters:** `middleware-protocol/clack` (Clack apps ↔ handlers, Clack streaming responses) and `middleware-protocol/blackbird` (promises).
 
 ```lisp
@@ -33,7 +33,7 @@ Middleware for cl-stack handlers of any request and response type, written the C
                                :app #'my-clack-app …)
 ```
 
-**Status:** M0 implemented (0.1.0, team-solve: 112 tests, 356 assertions); 0.1.1 adds the #3 follow-ups (`decline-unavailable`, a `use-value` restart on `invalid-mixins`). The rules are in the file headers of `src/`, and the Rove suite in `tests/` is the specification. The design and its locked decisions are in the capability brief [cl-stack/docs/capabilities/middleware.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/middleware.md).
+**Status:** M0 implemented (0.1.0, team-solve: 112 tests, 356 assertions); 0.1.1 adds the #3 follow-ups (`decline-unavailable`, a `use-value` restart on `invalid-mixins`); 0.2.0 adds `cors-handler` (M3, #4) in the Clack adapter. The rules are in the file headers of `src/`, and the Rove suite in `tests/` is the specification. The design and its locked decisions are in the capability brief [cl-stack/docs/capabilities/middleware.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/middleware.md).
 
 ```sh
 cl-repo test --system middleware-protocol
