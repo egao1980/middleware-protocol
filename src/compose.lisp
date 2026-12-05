@@ -24,7 +24,13 @@
 ;;;;     in a class once: D4).
 ;;;;   * Mixins whose class precedence list cannot be computed (for example a
 ;;;;     class listed before one of its own subclasses) signal an ERROR, and
-;;;;     nothing is cached: the next call signals again.
+;;;;     nothing is cached: the next call signals again. Any error signalled
+;;;;     while the class is built is signalled after the cache lock is released,
+;;;;     so a handler may call HANDLER-CLASS again.
+;;;;   * Restart USE-VALUE (for INVALID-MIXINS): takes a replacement mixin list
+;;;;     and retries HANDLER-CLASS with it (so MAKE-HANDLER goes on with the
+;;;;     class built from the replacement). Interactively it reads and
+;;;;     evaluates a form from *QUERY-IO*.
 ;;;;
 ;;;; MAKE-HANDLER mixins &rest initargs → handler
 ;;;;
@@ -46,20 +52,6 @@ already handed out (image-first).")
   "Signal INVALID-MIXINS for MIXINS (the argument as given), REASON formatted from
 CONTROL and ARGUMENTS."
   (error 'invalid-mixins :mixins mixins :reason (apply #'format nil control arguments)))
-
-(defun %list-shape (list)
-  "How LIST ends: :PROPER (and its length as a second value), :DOTTED or :CIRCULAR.
-A non-NIL atom is :DOTTED. Never signals, and terminates on a circular list (the
-two pointers of CLHS LIST-LENGTH)."
-  (do ((n 0 (+ n 2))
-       (fast list (cddr fast))
-       (slow list (cdr slow)))
-      (nil)
-    (cond ((null fast) (return (values :proper n)))
-          ((atom fast) (return :dotted))
-          ((null (cdr fast)) (return (values :proper (1+ n))))
-          ((atom (cdr fast)) (return :dotted))
-          ((and (eq fast slow) (plusp n)) (return :circular)))))
 
 (defun %class-label (class)
   "CLASS's name for a message, or CLASS itself when it is anonymous."
@@ -154,21 +146,45 @@ yet readable in a backtrace."
     (closer-mop:ensure-finalized class)
     class))
 
-(defun handler-class (mixins)
-  "The cached anonymous class whose direct superclasses are MIXINS (file header)."
+(defun %handler-class (mixins)
+  "HANDLER-CLASS without its restart (file header)."
   (let ((classes (%mixin-classes mixins))
-        (reason nil))
+        (reason nil)
+        (failure nil))
     (or (bt2:with-lock-held (*handler-classes-lock*)
           (or (gethash classes *handler-classes*)
               (progn
                 (setf reason (%unbuildable-reason classes))
                 (and (null reason)
                      ;; Stored only once the class is built and finalized: a
-                     ;; failure caches nothing.
-                     (setf (gethash classes *handler-classes*)
-                           (%build-handler-class classes))))))
+                     ;; failure caches nothing. An error the pre-check did not
+                     ;; foresee is kept and signalled below, without the lock.
+                     (handler-case
+                         (setf (gethash classes *handler-classes*)
+                               (%build-handler-class classes))
+                       (error (condition)
+                         (setf failure condition)
+                         nil))))))
         ;; Signalled with the lock released, so a handler may call HANDLER-CLASS again.
-        (%invalid-mixins mixins "~A" reason))))
+        (if failure
+            (error failure)
+            (%invalid-mixins mixins "~A" reason)))))
+
+(defun %read-mixins ()
+  "USE-VALUE's interactive function: a mixin list read and evaluated from *QUERY-IO*."
+  (format *query-io* "~&Enter a mixin list (evaluated): ")
+  (finish-output *query-io*)
+  (list (eval (read *query-io*))))
+
+(defun handler-class (mixins)
+  "The cached anonymous class whose direct superclasses are MIXINS (file header)."
+  (restart-case (%handler-class mixins)
+    (use-value (replacement)
+      :report "Supply another mixin list and retry."
+      :interactive %read-mixins
+      ;; Only for INVALID-MIXINS (or when no condition is named).
+      :test (lambda (condition) (or (null condition) (typep condition 'invalid-mixins)))
+      (handler-class replacement))))
 
 (defun make-handler (mixins &rest initargs)
   "An instance of (HANDLER-CLASS MIXINS) made with INITARGS (file header)."

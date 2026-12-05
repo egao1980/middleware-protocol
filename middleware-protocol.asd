@@ -1,5 +1,5 @@
 (defsystem "middleware-protocol"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "Generic handler middleware for any request/response type: one HANDLE generic function, middleware as mixin classes, deferred responses, a Clack adapter"
   :author "egao1980"
   :license "MIT"
@@ -7,6 +7,7 @@
   :pathname "src"
   :serial t
   :components ((:file "package")
+               (:file "util")
                (:file "conditions")
                (:file "response")
                (:file "handler")
@@ -17,7 +18,7 @@
   :in-order-to ((test-op (test-op "middleware-protocol/tests"))))
 
 (defsystem "middleware-protocol/clack"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "middleware-protocol adapter for Clack apps: clack-request over the Clack env, clack-handler, clack-app, Clack streaming responses, response headers"
   :author "egao1980"
   :license "MIT"
@@ -26,7 +27,7 @@
   :components ((:file "clack")))
 
 (defsystem "middleware-protocol/blackbird"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "middleware-protocol adapter for blackbird promises: MAP-RESPONSE on asynchronous responses"
   :author "egao1980"
   :license "MIT"

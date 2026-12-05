@@ -77,7 +77,12 @@
 
 (deftest decline-without-a-restart-is-a-control-error
   (ok (signals (decline) 'control-error))
-  (ok (signals (decline (make-condition 'test-error)) 'control-error)))
+  (ok (signals (decline (make-condition 'test-error)) 'control-error))
+  (ok (signals (decline) 'decline-unavailable))
+  (let ((inner (make-condition 'test-error)))
+    (ok (eq inner (decline-unavailable-condition
+                   (handler-case (decline inner)
+                     (decline-unavailable (c) c)))))))
 
 (deftest handle-error-runs-before-unwinding
   ;; The terminal offers USE-VALUE; the error function takes it, so the

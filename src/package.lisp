@@ -11,7 +11,8 @@
 ;;;; cl-stack/docs/capabilities/middleware.md.
 ;;;;
 ;;;; Files (each header is the specification of what it defines):
-;;;;   conditions.lisp  MIDDLEWARE-ERROR, INVALID-MIXINS
+;;;;   util.lisp        internal helpers (%LIST-SHAPE)
+;;;;   conditions.lisp  MIDDLEWARE-ERROR, INVALID-MIXINS, DECLINE-UNAVAILABLE
 ;;;;   response.lisp    MAP-RESPONSE (immediate responses; adapters add deferred shapes)
 ;;;;   handler.lisp     HANDLE, HANDLER, the hooks PREPARE-REQUEST / FINISH-RESPONSE,
 ;;;;                    FUNCTION-HANDLER
@@ -61,4 +62,6 @@ standard TIMING-HANDLER and ERROR-HANDLER mixins.")
    #:middleware-error
    #:invalid-mixins
    #:invalid-mixins-mixins
-   #:invalid-mixins-reason))
+   #:invalid-mixins-reason
+   #:decline-unavailable
+   #:decline-unavailable-condition))

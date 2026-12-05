@@ -6,7 +6,7 @@
   (let ((a (handler-class '(m-outer m-inner function-handler)))
         (b (handler-class '(m-outer m-inner function-handler)))
         (c (handler-class (list (find-class 'm-outer) 'm-inner (find-class 'function-handler))))
-        (d (handler-class '(m-inner m-outer function-handler))))
+        (d (handler-class '(m-build-a function-handler))))
     (ok (eq a b) "same list, same class")
     (ok (eq a c) "class objects and symbols designate the same classes")
     (ok (not (eq a d)) "another order is another class")))
@@ -160,3 +160,81 @@
               (length (closer-mop:class-slots (find-class 'error-handler)))
               (length (closer-mop:class-slots (find-class 'function-handler)))))
         "no two mixins share a slot")))
+
+;;; USE-VALUE on INVALID-MIXINS (CLHS 9 style): retry with a replacement list.
+
+(defun %with-replacement (replacement thunk)
+  "Call THUNK, answering each INVALID-MIXINS with USE-VALUE REPLACEMENT.
+→ (values result conditions-seen)."
+  (let ((seen '()))
+    (values (handler-bind ((invalid-mixins
+                             (lambda (c)
+                               (push c seen)
+                               (ok (find-restart 'use-value c))
+                               (use-value replacement c))))
+              (funcall thunk))
+            (nreverse seen))))
+
+(deftest handler-class-use-value-retries
+  (multiple-value-bind (class seen)
+      (%with-replacement '(m-outer function-handler)
+                         (lambda () (handler-class '(m-outer %no-such-class% function-handler))))
+    (ok (eq class (handler-class '(m-outer function-handler))) "the cached class of the replacement")
+    (ok (= 1 (length seen)))))
+
+(deftest make-handler-use-value-retries
+  (multiple-value-bind (handler seen)
+      (%with-replacement '(function-handler)
+                         (lambda () (make-handler '(m-outer m-outer function-handler)
+                                                  :function (constantly :ok))))
+    (ok (typep handler 'function-handler))
+    (ok (eq :ok (handle handler :r)))
+    (ok (= 1 (length seen)))))
+
+(deftest use-value-replacement-is-checked-again
+  ;; A bad replacement signals INVALID-MIXINS again, with its own restart.
+  (let ((replacements (list '() '(function-handler))))
+    (let ((class (handler-bind ((invalid-mixins
+                                  (lambda (c) (use-value (pop replacements) c))))
+                   (handler-class 'm-outer))))
+      (ok (eq class (handler-class '(function-handler))))
+      (ok (null replacements)))))
+
+;;; Mixins of their own, so the lists below are never in the cache yet.
+(defclass m-build-a (handler) ())
+(defclass m-build-b (handler) ())
+
+(deftest use-value-is-only-for-invalid-mixins
+  (handler-bind ((test-error (lambda (c)
+                               (ok (null (find-restart 'use-value c))
+                                   "no USE-VALUE of HANDLER-CLASS for other errors"))))
+    (ok (signals (let ((original (fdefinition 'middleware-protocol::%build-handler-class)))
+                   (setf (fdefinition 'middleware-protocol::%build-handler-class)
+                         (lambda (classes)
+                           (declare (ignore classes))
+                           (error 'test-error)))
+                   (unwind-protect (handler-class '(m-inner m-outer function-handler))
+                     (setf (fdefinition 'middleware-protocol::%build-handler-class) original)))
+                 'test-error))))
+
+(deftest build-error-is-signalled-without-the-lock
+  ;; A handler that calls HANDLER-CLASS again must not find the cache lock held.
+  (let ((original (fdefinition 'middleware-protocol::%build-handler-class))
+        (inner nil))
+    (handler-class '(m-outer function-handler)) ; cached before the build fails
+    (setf (fdefinition 'middleware-protocol::%build-handler-class)
+          (lambda (classes)
+            (declare (ignore classes))
+            (error 'test-error)))
+    (unwind-protect
+         (handler-case
+             (handler-bind ((test-error
+                              (lambda (c)
+                                (declare (ignore c))
+                                (setf inner (handler-class '(m-outer function-handler))))))
+               (handler-class '(m-build-b function-handler)))
+           (test-error () nil))
+      (setf (fdefinition 'middleware-protocol::%build-handler-class) original))
+    (ok (eq inner (handler-class '(m-outer function-handler))))
+    (ok (typep (handler-class '(m-build-b function-handler)) 'class)
+        "nothing was cached: the next call builds the class")))
