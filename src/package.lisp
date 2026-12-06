@@ -13,7 +13,8 @@
 ;;;; Files (each header is the specification of what it defines):
 ;;;;   util.lisp        internal helpers (%LIST-SHAPE)
 ;;;;   conditions.lisp  MIDDLEWARE-ERROR, INVALID-MIXINS, DECLINE-UNAVAILABLE
-;;;;   response.lisp    MAP-RESPONSE (immediate responses; adapters add deferred shapes)
+;;;;   response.lisp    MAP-RESPONSE, MAP-RESPONSE-ERRORS (immediate responses;
+;;;;                    adapters add deferred shapes)
 ;;;;   handler.lisp     HANDLE, HANDLER, the hooks PREPARE-REQUEST / FINISH-RESPONSE,
 ;;;;                    FUNCTION-HANDLER
 ;;;;   compose.lisp     HANDLER-CLASS, MAKE-HANDLER
@@ -50,6 +51,7 @@ standard ERROR-HANDLER mixin.")
    #:request-properties
    ;; responses (response.lisp)
    #:map-response
+   #:map-response-errors
    ;; standard mixin (errors.lisp)
    #:error-handler
    #:error-handler-type

@@ -1,5 +1,5 @@
 (defsystem "middleware-protocol"
-  :version "0.3.0"
+  :version "0.4.0"
   :description "Abstract handler middleware for any request/response type: one HANDLE generic function, middleware as mixin classes, run-time composition, request property bags, MAP-RESPONSE, ERROR-HANDLER"
   :author "egao1980"
   :license "MIT"
@@ -32,7 +32,16 @@
                (:file "dispatch-test")
                (:file "request-test")
                (:file "response-test")
-               (:file "error-test"))
+               (:file "error-test")
+               (:file "deferred-error-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))
+
+(defsystem "middleware-protocol/bench"
+  :description "Dispatch benchmark: HANDLE through N mixins against a closure chain (M2)"
+  :depends-on ("middleware-protocol")
+  :pathname "bench"
+  :components ((:file "dispatch"))
+  :perform (test-op (o c)
+             (symbol-call :middleware-protocol/bench :run)))
