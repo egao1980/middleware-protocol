@@ -18,6 +18,8 @@ Middleware for cl-stack handlers of any request and response type, written the C
 | [middleware-timing](https://github.com/egao1980/middleware-timing) | `timing-handler` |
 | [middleware-headers](https://github.com/egao1980/middleware-headers) | `response-headers-handler` |
 | [middleware-cors](https://github.com/egao1980/middleware-cors) | `cors-handler`, `cors-headers` |
+| [middleware-metrics](https://github.com/egao1980/middleware-metrics) | `metrics-handler` (`/metrics`), `health-handler` (`/healthz`, `/readyz`) |
+| [middleware-rate-limit](https://github.com/egao1980/middleware-rate-limit) | `rate-limit-handler` |
 
 ```lisp
 (asdf:load-system "middleware-timing")
