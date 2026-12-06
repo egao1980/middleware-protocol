@@ -30,9 +30,18 @@
 ;;;;      and it returns that value. Outer layers see an ordinary response.
 ;;;;   Conditions not of ERROR-TYPE are not touched (warnings and SIGNALs stay
 ;;;;   with their own handlers). A condition HANDLE-ERROR itself signals is not
-;;;;   handled by the same ERROR-HANDLER. A condition signalled while a deferred
-;;;;   response is produced (a Clack streaming body, a promise callback) is
-;;;;   outside the dynamic extent and is not handled (a later slice).
+;;;;   handled by the same ERROR-HANDLER.
+;;;;
+;;;;   Deferred responses (0.4.0, M2): when the inner layers return normally,
+;;;;   the method returns (map-response-errors response fn) (response.lisp).
+;;;;   A condition of ERROR-TYPE signalled while that deferred response is
+;;;;   produced (a Clack streaming body before its head, a rejected promise)
+;;;;   gets the same treatment: HANDLE-ERROR with this layer's REQUEST, inside
+;;;;   the adapter's handler, with DECLINE established. Its value is produced
+;;;;   instead of the failed response; DECLINE lets the condition go on (to an
+;;;;   outer ERROR-HANDLER's mapping, then as without one). A response that
+;;;;   HANDLE-ERROR returned is not mapped again by the same ERROR-HANDLER.
+;;;;   After a streamed head is sent nothing can change: conditions go on.
 ;;;;
 ;;;; HANDLE-ERROR handler request condition → response
 ;;;;
@@ -73,26 +82,39 @@ header). Called before unwinding; may call DECLINE."))
         (funcall function request condition)
         (decline condition))))
 
+(defun %decide (handler request condition)
+  "→ (values response handled-p): HANDLE-ERROR's response and T, or NIL NIL when
+CONDITION is not of ERROR-TYPE or HANDLE-ERROR declined (file header). Called
+inside the signal's handler, so the signalling frames are still live."
+  (if (typep condition (error-handler-type handler))
+      (restart-case (values (handle-error handler request condition) t)
+        (decline ()
+          :report "Decline: let the condition propagate to outer handlers."
+          ;; Associated with CONDITION: DECLINE of another condition does not
+          ;; see this restart.
+          :test (lambda (other) (or (null other) (eq other condition)))
+          (values nil nil)))
+      (values nil nil)))
+
 (defmethod handle :around ((handler error-handler) request)
   "Map conditions of ERROR-TYPE from the inner layers to a response, deciding before
-unwinding (file header)."
-  (let ((type (error-handler-type handler)))
-    (block handled
-      (handler-bind
-          ((condition
-             (lambda (condition)
-               ;; HANDLER-BIND does not evaluate its type, and TYPE is a slot
-               ;; value (maybe compound): filter when the condition is signalled.
-               (when (typep condition type)
-                 (restart-case
-                     ;; The only unwind: inner cleanup forms run after the decision.
-                     (return-from handled
-                       (values (handle-error handler request condition)))
-                   (decline ()
-                     :report "Decline: let the condition propagate to outer handlers."
-                     ;; Associated with CONDITION: DECLINE of another condition
-                     ;; does not see this restart.
-                     :test (lambda (other) (or (null other) (eq other condition)))
-                     ;; The handler returns normally: the signal goes on outward.
-                     nil))))))
-        (call-next-method)))))
+unwinding; deferred responses get the same mapping through MAP-RESPONSE-ERRORS
+(file header)."
+  (block handled
+    (let ((response
+            (handler-bind
+                ((condition
+                   (lambda (condition)
+                     ;; HANDLER-BIND does not evaluate its type, and the type is
+                     ;; a slot value (maybe compound): %DECIDE filters.
+                     (multiple-value-bind (response handled-p)
+                         (%decide handler request condition)
+                       ;; The only unwind: inner cleanup forms run after the
+                       ;; decision. Not handled: the signal goes on outward.
+                       (when handled-p
+                         (return-from handled response))))))
+              (call-next-method))))
+      ;; Outside the HANDLER-BIND: the mapping runs when RESPONSE is produced.
+      (map-response-errors response
+                           (lambda (condition)
+                             (%decide handler request condition))))))

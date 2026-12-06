@@ -101,6 +101,7 @@
 ;;;; no closure per layer. Per HANDLE call on a HANDLER the base method makes one
 ;;;; closure (FINISH-RESPONSE's continuation for MAP-RESPONSE); a mixin's
 ;;;; :AROUND that maps the response makes its own.
+;;;; Measured by the system middleware-protocol/bench (bench/dispatch.lisp).
 
 (in-package #:middleware-protocol)
 
