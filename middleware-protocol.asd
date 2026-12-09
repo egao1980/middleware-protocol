@@ -1,7 +1,7 @@
 (defsystem "middleware-protocol"
   :version "0.4.0"
   :description "Abstract handler middleware for any request/response type: one HANDLE generic function, middleware as mixin classes, run-time composition, request property bags, MAP-RESPONSE, ERROR-HANDLER"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("closer-mop" "bordeaux-threads")
   :pathname "src"
