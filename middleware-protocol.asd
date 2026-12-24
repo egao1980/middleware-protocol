@@ -18,7 +18,8 @@
 
 (defsystem "middleware-protocol/tests"
   :depends-on ("middleware-protocol"
-               "rove"
+               (:version "rove" "0.15.1")
+               (:version "rove-fixtures" "0.1.2")
                "bordeaux-threads"
                "closer-mop")
   :pathname "tests"
