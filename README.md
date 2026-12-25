@@ -20,6 +20,8 @@ Middleware for cl-stack handlers of any request and response type, written the C
 | [middleware-cors](https://github.com/egao1980/middleware-cors) | `cors-handler`, `cors-headers` |
 | [middleware-metrics](https://github.com/egao1980/middleware-metrics) | `metrics-handler` (`/metrics`), `health-handler` (`/healthz`, `/readyz`) |
 | [middleware-rate-limit](https://github.com/egao1980/middleware-rate-limit) | `rate-limit-handler` |
+| [middleware-token-gate](https://github.com/egao1980/middleware-token-gate) | `token-gate-handler` |
+| [middleware-static](https://github.com/egao1980/middleware-static) | `static-files-handler`, `static-files-app`: static files from a cl-stack-pathlib directory |
 
 ```lisp
 (asdf:load-system "middleware-timing")
